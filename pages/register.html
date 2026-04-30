@@ -75,62 +75,107 @@
             alert("Password must be at least 6 characters");
             return;
           }
-          const firstName = document.getElementById("firstName").value;
-          const lastName = document.getElementById("lastName").value;
-          const phone = document.getElementById("phone").value;
-          const tenantIdElement = document.getElementById("tenantId");
-          if (!tenantIdElement) {
-            alert("Form not fully loaded. Please refresh the page.");
+          //
+          //
+          //
+          // Weakness ID: W2
+          // Fix ID: F2 - Implement strong password requirements
+          // STRIDE THREAT: Tampering, Information Disclosure
+          // OWASP CATEGORY: A07 - Identification and Authentication Failures
+          // CWE WEAKNESS: CWE-521 - Weak Password Requirements
+          // CIA Triad protected: Integrity, Confidentiality
+          // ASVS REF: V6 - Password Security Requirements
+          // D3FEND REF: D3-SPP - Strong Password Policy
+          //
+          //
+          //start of security fix code
+          if (!password.match(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]).{8,}$/)) {
+            alert(
+              "Password must be at least 8 characters and include uppercase, lowercase, number, and special character."
+            );
             return;
           }
-          const tenantId = tenantIdElement.value;
-          if (!tenantId) {
-            alert("Please select a tenant.");
+
+          //trim all input values
+          const trimmedEmail = email.trim();
+          const trimmedFirstName = firstName.trim();
+          const trimmedLastName = lastName.trim();
+          const trimmedPhone = phone.trim();
+ 
+          if (!email || !/^([a-zA-Z0-9_\-.+])+@([a-zA-Z0-9\-.])+\.([a-zA-Z]{2,})$/.test(email)) {
+            alert("Please enter a valid email address.");
+            submitBtn.disabled = false;
             return;
           }
+          if (!firstName || !/^[A-Za-z]{2,}$/.test(firstName)) {
+            alert("First name must be at least 2 letters and contain only letters.");
+            submitBtn.disabled = false;
+            return;
+          }
+          if (!lastName || !/^[A-Za-z]{2,}$/.test(lastName)) {
+            alert("Last name must be at least 2 letters and contain only letters.");
+            submitBtn.disabled = false;
+            return;
+          }
+          if (!phone || !/^\+?[1-9]\d{6,14}$/.test(phone)) {
+            alert("Please enter a valid phone number (7-15 digits, optional +, no spaces or dashes).");
+            submitBtn.disabled = false;
+            return;
+          }
+                   
+
+          const submitBtn = document.querySelector("#register-form button[type='submit']");
+          submitBtn.disabled = true;
+
           try {
-            await createUserWithEmailAndPassword(auth, email, password);
+            await createUserWithEmailAndPassword(auth, trimmedEmail, password);
             await addDoc(collection(db, "users"), {
-              email,
-              firstName,
-              lastName,
-              phone,
-              tenantId,
+              email: trimmedEmail,
+              firstName: trimmedFirstName,
+              lastName: trimmedLastName,
+              phone: trimmedPhone,
+              tenantId: null, // null for now
               role: "customer",
             });
+            //end of security fix code
             await window.logAudit(
               "register",
-              email,
+              trimmedEmail,
               null,
-              { firstName, lastName, phone },
-              tenantId
+              { firstName: trimmedFirstName, lastName: trimmedLastName, phone: trimmedPhone },
+              null // null for now
             );
             alert("Registration successful! Please login.");
             window.location.href = "login.html";
           } catch (error) {
-            // keep the real error hidden in prod
-            alert("Registration failed: " + error.message);
+            submitBtn.disabled = false;
+            //
+            //
+            // Weakness ID: W4 - Verbose error messages that could aid attackers
+            // Fix ID: F4 - Provide generic error messages to users
+            // STRIDE THREAT:  Information Disclosure
+            // OWASP CATEGORY: A5 - Security Misconfiguration
+            // CWE WEAKNESS: CWE-209 - Information Exposure Through an Error Message
+            // CIA Triad protected: Confidentiality
+            // ASVS REF: V9.1 - Error Handling and Logging
+            // D3FEND REF: D3-MC, D3-SU
+            //
+            // Start of security fix code
+            if (error.code === "auth/email-already-in-use") {
+              alert("This email is already registered. Please login or use a different email.");
+            } else if (error.code === "auth/invalid-email") {
+              alert("Please enter a valid email address.");
+            } else if (error.code === "auth/weak-password") {
+              alert("Password is too weak. Please choose a stronger password.");
+            } else {
+              // Generic error message to prevent information disclosure
+              console.error("Registration failed:", error); 
+              alert("Registration failed. Please try again or contact support.");
+            }
+            // End of security fix code
           }
         });
 
-      async function loadTenants() {
-        try {
-          // pull the tenant list for the dropdown
-          const querySnapshot = await getDocs(collection(db, "tenants"));
-          const select = document.getElementById("tenantId");
-          querySnapshot.forEach((doc) => {
-            // add each tenant as one option
-            const option = document.createElement("option");
-            option.value = doc.id;
-            option.text = doc.data().name || doc.id;
-            select.appendChild(option);
-          });
-        } catch (error) {
-          console.error("Error loading tenants:", error);
-        }
-      }
-
-      loadTenants();
     </script>
     <footer>
       <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
