@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Login - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Login</h1>
+    </header>
+    <main>
+      <form id="login-form">
+        <label for="email">Email:</label>
+        <input type="email" id="email" required />
+        <label for="password">Password:</label>
+        <input type="password" id="password" required />
+        <button type="submit">Login</button>
+      </form>
+      <p>Don't have an account? <a href="register.html">Register here</a></p>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module">
+      import { signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import { auth } from "../js/config.js";
+
+      // rate limiting is still missing here btw
+      document
+        .getElementById("login-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document
+            .getElementById("email")
+            .value.trim()
+            .toLowerCase();
+          const password = document.getElementById("password").value;
+          try {
+            await signInWithEmailAndPassword(auth, email, password);
+            const profile = await window.getUserProfile();
+            if (!profile.role) {
+              alert(
+                "Your account is pending approval. Please contact an admin."
+              );
+              await signOut(auth);
+              return;
+            }
+            // send them to the page that fits their role
+            window.location.href = profile.role + "-dashboard.html";
+          } catch (error) {
+            alert("Login failed: " + error.message);
+          }
+        });
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

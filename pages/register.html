@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Register - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Register</h1>
+    </header>
+    <main>
+      <form id="register-form">
+        <label for="email">Email:</label>
+        <input type="email" id="email" required />
+        <label for="password">Password:</label>
+        <input type="password" id="password" required />
+        <label for="confirmPassword">Confirm Password:</label>
+        <input type="password" id="confirmPassword" required />
+        <label for="firstName">First Name:</label>
+        <input type="text" id="firstName" required />
+        <label for="lastName">Last Name:</label>
+        <input type="text" id="lastName" required />
+        <label for="phone">Phone Number:</label>
+        <input type="tel" id="phone" required />
+        <label for="tenantId">Tenant ID (Company):</label>
+        <select id="tenantId" required>
+          <!-- tenant options get dropped in here -->
+        </select>
+        <button type="submit">Register</button>
+      </form>
+      <p>Already have an account? <a href="login.html">Login here</a></p>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/audit.js"></script>
+    <script type="module">
+      import { createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import {
+        addDoc,
+        collection,
+        getDocs,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+      import { auth, db } from "../js/config.js";
+
+      document
+        .getElementById("register-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const email = document
+            .getElementById("email")
+            .value.trim()
+            .toLowerCase();
+          const password = document.getElementById("password").value;
+          const confirmPassword =
+            document.getElementById("confirmPassword").value;
+          // quick checks help a bit, but the real rules should still live on the server
+          if (password !== confirmPassword) {
+            alert("Passwords do not match");
+            return;
+          }
+          if (password.length < 6) {
+            alert("Password must be at least 6 characters");
+            return;
+          }
+          const firstName = document.getElementById("firstName").value;
+          const lastName = document.getElementById("lastName").value;
+          const phone = document.getElementById("phone").value;
+          const tenantIdElement = document.getElementById("tenantId");
+          if (!tenantIdElement) {
+            alert("Form not fully loaded. Please refresh the page.");
+            return;
+          }
+          const tenantId = tenantIdElement.value;
+          if (!tenantId) {
+            alert("Please select a tenant.");
+            return;
+          }
+          try {
+            await createUserWithEmailAndPassword(auth, email, password);
+            await addDoc(collection(db, "users"), {
+              email,
+              firstName,
+              lastName,
+              phone,
+              tenantId,
+              role: "customer",
+            });
+            await window.logAudit(
+              "register",
+              email,
+              null,
+              { firstName, lastName, phone },
+              tenantId
+            );
+            alert("Registration successful! Please login.");
+            window.location.href = "login.html";
+          } catch (error) {
+            // keep the real error hidden in prod
+            alert("Registration failed: " + error.message);
+          }
+        });
+
+      async function loadTenants() {
+        try {
+          // pull the tenant list for the dropdown
+          const querySnapshot = await getDocs(collection(db, "tenants"));
+          const select = document.getElementById("tenantId");
+          querySnapshot.forEach((doc) => {
+            // add each tenant as one option
+            const option = document.createElement("option");
+            option.value = doc.id;
+            option.text = doc.data().name || doc.id;
+            select.appendChild(option);
+          });
+        } catch (error) {
+          console.error("Error loading tenants:", error);
+        }
+      }
+
+      loadTenants();
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

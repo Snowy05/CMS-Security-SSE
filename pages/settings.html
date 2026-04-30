@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Settings - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Settings</h1>
+      <nav>
+        <a href="#" id="back-link">Back</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+    <main>
+      <div class="settings-container">
+        <h2>Profile Settings</h2>
+        <p>This is your settings page.</p>
+        <h3>Accessibility Options</h3>
+        <button id="toggle-contrast" type="button" aria-pressed="false">
+          Enable High Contrast
+        </button>
+        <button id="toggle-text" type="button" aria-pressed="false">
+          Enable Larger Text
+        </button>
+      </div>
+    </main>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module" src="../js/services/audit.js"></script>
+    <script type="module" src="../js/services/user.js"></script>
+    <script type="module">
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import { auth } from "../js/config.js";
+      let userProfile = null;
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+        } else {
+          userProfile = await window.getUserProfile();
+        }
+      });
+      document
+        .getElementById("logout-link")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await signOut(auth);
+          window.location.href = "../index.html";
+        });
+      document.getElementById("back-link").addEventListener("click", () => {
+        window.history.back();
+      });
+
+      // toggle buttons
+      const toggleContrast = document.getElementById("toggle-contrast");
+      const toggleText = document.getElementById("toggle-text");
+
+      // pull saved settings back in
+      if (localStorage.getItem("highContrast") === "true") {
+        document.body.classList.add("high-contrast");
+        toggleContrast.setAttribute("aria-pressed", "true");
+        toggleContrast.textContent = "Disable High Contrast";
+      }
+      if (localStorage.getItem("largeText") === "true") {
+        document.body.classList.add("large-text");
+        toggleText.setAttribute("aria-pressed", "true");
+        toggleText.textContent = "Disable Larger Text";
+      }
+
+      // flip contrast mode on or off
+      toggleContrast.addEventListener("click", () => {
+        const pressed = toggleContrast.getAttribute("aria-pressed") === "true";
+        toggleContrast.setAttribute("aria-pressed", !pressed);
+        if (!pressed) {
+          document.body.classList.add("high-contrast");
+          localStorage.setItem("highContrast", "true");
+          toggleContrast.textContent = "Disable High Contrast";
+        } else {
+          document.body.classList.remove("high-contrast");
+          localStorage.removeItem("highContrast");
+          toggleContrast.textContent = "Enable High Contrast";
+        }
+      });
+
+      // same deal for larger text
+      toggleText.addEventListener("click", () => {
+        const pressed = toggleText.getAttribute("aria-pressed") === "true";
+        toggleText.setAttribute("aria-pressed", !pressed);
+        if (!pressed) {
+          document.body.classList.add("large-text");
+          localStorage.setItem("largeText", "true");
+          toggleText.textContent = "Disable Larger Text";
+        } else {
+          document.body.classList.remove("large-text");
+          localStorage.removeItem("largeText");
+          toggleText.textContent = "Enable Larger Text";
+        }
+      });
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

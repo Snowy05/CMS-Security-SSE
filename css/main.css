@@ -1,0 +1,290 @@
+/* base colors and layout stuff */
+:root {
+  --color-dark: #172140;
+  --color-blue: #3752a3;
+  --color-light: #d9d9d9;
+}
+
+body {
+  font-family: "Segoe UI", Arial, sans-serif;
+  margin: 0;
+  padding: 0;
+  background-color: var(--color-light);
+  color: var(--color-dark);
+  text-align: center;
+}
+
+header {
+  background-color: var(--color-dark);
+  color: var(--color-light);
+  padding: 1.5rem 2rem;
+  text-align: center;
+  box-shadow: 0 2px 8px rgba(23, 33, 64, 0.08);
+}
+
+nav {
+  background-color: var(--color-blue);
+  color: var(--color-light);
+  padding: 0.5rem 2rem;
+  display: flex;
+  justify-content: center;
+  gap: 1.5rem;
+  align-items: center;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(55, 82, 163, 0.08);
+  margin-bottom: 2rem;
+}
+nav a {
+  color: var(--color-light);
+  margin: 0 0.5rem;
+  text-decoration: none;
+  font-weight: 500;
+  padding: 0.5rem 1.2rem;
+  border-radius: 4px;
+  transition: background 0.2s, color 0.2s;
+  background-color: var(--color-blue);
+  border: none;
+  display: inline-block;
+}
+nav a:hover {
+  background-color: var(--color-dark);
+  color: var(--color-light);
+  text-decoration: none;
+}
+
+main {
+  padding: 2rem;
+  max-width: 900px;
+  margin: 0 auto;
+  text-align: center;
+  padding-bottom: 5rem; /* leave room for the footer */
+}
+
+form {
+  display: flex;
+  flex-direction: column;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(55, 82, 163, 0.05);
+  padding: 2rem;
+  margin: 2rem auto;
+  align-items: center;
+}
+
+label {
+  margin-top: 1rem;
+  font-weight: 500;
+  color: var(--color-blue);
+  text-align: left;
+  width: 100%;
+}
+
+input,
+select,
+textarea {
+  border: 1px solid var(--color-blue);
+  border-radius: 4px;
+  padding: 0.5rem;
+  margin-top: 0.5rem;
+  margin-bottom: 1rem;
+  width: 100%;
+  box-sizing: border-box;
+  font-size: 1rem;
+  text-align: left;
+}
+
+button,
+.btn {
+  background-color: var(--color-blue);
+  color: var(--color-light);
+  border: none;
+  border-radius: 4px;
+  padding: 0.7rem 1.5rem;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-top: 1rem;
+}
+button:hover,
+.btn:hover {
+  background-color: var(--color-dark);
+}
+
+/* ticket card look */
+.ticket-card {
+  background: #fff;
+  border: 1px solid var(--color-light);
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(55, 82, 163, 0.05);
+  padding: 1.5rem;
+  margin-bottom: 1rem;
+}
+
+/* table bits for tickets */
+.tickets-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(55, 82, 163, 0.05);
+  margin: 2rem auto;
+  overflow: hidden;
+}
+.tickets-table th,
+.tickets-table td {
+  padding: 1rem;
+  border-bottom: 1px solid var(--color-light);
+  text-align: left;
+}
+.tickets-table th {
+  background-color: var(--color-blue);
+  color: var(--color-light);
+  font-weight: 600;
+}
+.tickets-table tr:last-child td {
+  border-bottom: none;
+}
+.tickets-table a {
+  color: var(--color-blue);
+  text-decoration: none;
+  font-weight: 500;
+}
+.tickets-table a:hover {
+  text-decoration: underline;
+}
+.tickets-table button {
+  background-color: var(--color-blue);
+  color: var(--color-light);
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s;
+}
+.tickets-table button:hover {
+  background-color: var(--color-dark);
+}
+
+.assign-btn,
+.resolve-btn,
+.submit-btn {
+  background-color: var(--color-blue);
+  color: var(--color-light);
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.assign-btn:hover,
+.resolve-btn:hover,
+.submit-btn:hover {
+  background-color: var(--color-dark);
+}
+
+.delete-btn {
+  background-color: #dc3545;
+  color: var(--color-light);
+  border: none;
+  border-radius: 4px;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  cursor: pointer;
+  transition: background 0.2s;
+  margin-right: 0.5rem;
+  margin-bottom: 0.5rem;
+}
+
+.delete-btn:hover {
+  background-color: #c82333;
+}
+
+/* accesibility modes */
+.high-contrast {
+  --color-dark: #000000;
+  --color-blue: #0000ff;
+  --color-light: #ffffff;
+  background-color: var(--color-light) !important;
+  color: var(--color-dark) !important;
+}
+.high-contrast header {
+  background-color: var(--color-dark) !important;
+  color: var(--color-light) !important;
+}
+.high-contrast nav {
+  background-color: var(--color-blue) !important;
+  color: var(--color-light) !important;
+}
+.high-contrast button,
+.high-contrast .btn {
+  background-color: var(--color-blue) !important;
+  color: var(--color-light) !important;
+  border: 2px solid var(--color-dark) !important;
+}
+.high-contrast input,
+.high-contrast select,
+.high-contrast textarea {
+  border: 2px solid var(--color-dark) !important;
+  background-color: var(--color-light) !important;
+  color: var(--color-dark) !important;
+}
+
+.large-text {
+  font-size: 1.2em;
+}
+.large-text h1 {
+  font-size: 2.4em;
+}
+.large-text h2 {
+  font-size: 1.8em;
+}
+.large-text p,
+.large-text label,
+.large-text input,
+.large-text button {
+  font-size: 1.2em;
+}
+
+/* centered ticket detail box, text stays leftt */
+.ticket-detail-container {
+  max-width: 500px;
+  margin: 2rem auto;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(55, 82, 163, 0.08);
+  padding: 2rem;
+  text-align: left;
+}
+
+/* settings page btns */
+.settings-container button {
+  display: block;
+  margin: 0.5rem auto;
+  width: 200px;
+}
+
+/* footer stuff */
+footer {
+  background-color: var(--color-dark);
+  color: var(--color-light);
+  text-align: center;
+  padding: 1rem;
+  position: fixed;
+  bottom: 0;
+  width: 100%;
+  z-index: 10;
+}
+footer a {
+  color: var(--color-light);
+  margin: 0 1rem;
+  text-decoration: none;
+}
+footer a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,14 @@
+{
+  "name": "cmsproj25",
+  "version": "1.0.0",
+  "description": "CMS Project with unit tests",
+  "type": "module",
+  "main": "index.js",
+  "scripts": {
+    "test": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "^27.4.0",
+    "vitest": "^4.0.16"
+  }
+}

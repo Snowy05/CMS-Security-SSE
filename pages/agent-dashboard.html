@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agent Dashboard - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1 id="welcome-message">Welcome</h1>
+      <nav>
+        <a href="create-ticket.html">Create Ticket</a>
+        <a href="view-tickets.html">View Tickets</a>
+        <a href="settings.html">Settings</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+    <main>
+      <h2>Complaint Status Overview</h2>
+      <canvas
+        id="statusChart"
+        style="
+          max-width: 600px;
+          max-height: 600px;
+          display: block;
+          margin: 0 auto;
+        "
+      ></canvas>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module" src="../js/services/complaints.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script type="module">
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import {
+        collection,
+        query,
+        where,
+        getDocs,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+      import { auth, db } from "../js/config.js";
+      import { submitComplaint } from "../js/services/complaints.js";
+
+      let userProfile = null;
+      let tenantId = null;
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+        } else {
+          userProfile = await window.getUserProfile();
+          tenantId = userProfile.tenantId;
+          if (userProfile.role !== "agent") {
+            window.location.href = userProfile.role + "-dashboard.html";
+          }
+          document.getElementById(
+            "welcome-message"
+          ).textContent = `Welcome ${userProfile.role} ${userProfile.firstName}`;
+          // once the profile is ready we can build the chart
+          loadChart();
+        }
+      });
+
+      document
+        .getElementById("logout-link")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await signOut(auth);
+          window.location.href = "../index.html";
+        });
+
+      async function loadChart() {
+        try {
+          // count open ones first
+          const openQuery = query(
+            collection(db, "complaints"),
+            where("tenantId", "==", tenantId),
+            where("status", "==", "open")
+          );
+          const openSnapshot = await getDocs(openQuery);
+          const openCount = openSnapshot.size;
+
+          // then the assigned pile
+          const assignedQuery = query(
+            collection(db, "complaints"),
+            where("tenantId", "==", tenantId),
+            where("status", "==", "assigned")
+          );
+          const assignedSnapshot = await getDocs(assignedQuery);
+          const assignedCount = assignedSnapshot.size;
+
+          // and the resolved pile
+          const resolvedQuery = query(
+            collection(db, "complaints"),
+            where("tenantId", "==", tenantId),
+            where("status", "==", "resolved")
+          );
+          const resolvedSnapshot = await getDocs(resolvedQuery);
+          const resolvedCount = resolvedSnapshot.size;
+
+          // now draw the chart
+          const ctx = document.getElementById("statusChart").getContext("2d");
+          new Chart(ctx, {
+            type: "pie",
+            data: {
+              labels: ["Open", "Assigned", "Resolved"],
+              datasets: [
+                {
+                  data: [openCount, assignedCount, resolvedCount],
+                  backgroundColor: ["#3752a3", "#36a2eb", "#172140"],
+                  hoverBackgroundColor: ["#3752a3", "#36a2eb", "#172140"],
+                },
+              ],
+            },
+            options: {
+              responsive: false,
+              plugins: {
+                legend: {
+                  position: "bottom",
+                  align: "center",
+                  labels: {
+                    font: {
+                      size: 14,
+                    },
+                  },
+                },
+                title: {
+                  display: true,
+                  text: "All Complaints Status",
+                  font: {
+                    size: 16,
+                  },
+                },
+              },
+            },
+          });
+        } catch (error) {
+          console.error("Error loading chart:", error);
+        }
+      }
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

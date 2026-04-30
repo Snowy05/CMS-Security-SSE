@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Create Ticket - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Create Ticket</h1>
+      <nav>
+        <a href="agent-dashboard.html">Dashboard</a>
+        <a href="view-tickets.html">View Tickets</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+    <main>
+      <form id="create-ticket-form">
+        <label for="customer-email">Customer Email:</label>
+        <input type="email" id="customer-email" required />
+        <label for="customer-first-name">Customer First Name:</label>
+        <input type="text" id="customer-first-name" required />
+        <label for="customer-last-name">Customer Last Name:</label>
+        <input type="text" id="customer-last-name" required />
+        <label for="customer-phone">Customer Phone:</label>
+        <input type="tel" id="customer-phone" required />
+        <label for="title">Title:</label>
+        <input type="text" id="title" required />
+        <label for="description">Description:</label>
+        <textarea id="description" required></textarea>
+        <button type="submit">Create Ticket</button>
+      </form>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module" src="../js/services/audit.js"></script>
+    <script type="module" src="../js/services/complaints.js"></script>
+    <script type="module">
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import { auth } from "../js/config.js";
+      import { submitComplaint } from "../js/services/complaints.js";
+
+      let tenantId = null;
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+        } else {
+          const profile = await window.getUserProfile();
+          tenantId = profile.tenantId;
+          if (profile.role !== "agent") {
+            window.location.href = profile.role + "-dashboard.html";
+          }
+        }
+      });
+
+      document
+        .getElementById("logout-link")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await signOut(auth);
+          window.location.href = "../index.html";
+        });
+
+      document
+        .getElementById("create-ticket-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const customerEmail = document.getElementById("customer-email").value;
+          const customerFirstName = document.getElementById(
+            "customer-first-name"
+          ).value;
+          const customerLastName =
+            document.getElementById("customer-last-name").value;
+          const customerPhone = document.getElementById("customer-phone").value;
+          const title = document.getElementById("title").value;
+          const description = document.getElementById("description").value;
+          const customerName = `${customerFirstName} ${customerLastName}`;
+          try {
+            await window.submitComplaint(
+              customerEmail,
+              title,
+              description,
+              tenantId,
+              customerName,
+              customerPhone
+            );
+            alert("Ticket created successfully!");
+            document.getElementById("create-ticket-form").reset();
+          } catch (error) {
+            alert("Error creating ticket: " + error.message);
+          }
+        });
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

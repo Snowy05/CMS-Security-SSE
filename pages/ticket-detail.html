@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Ticket Detail - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Ticket Detail</h1>
+      <nav>
+        <a href="your-complaints.html">Back to Complaints</a>
+        <a href="#" id="logout-link">Logout</a>
+      </nav>
+    </header>
+    <main>
+      <div class="ticket-detail-container">
+        <div id="ticket-detail"></div>
+        <div id="actions"></div>
+      </div>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module" src="../js/services/audit.js"></script>
+    <script type="module" src="../js/services/user.js"></script>
+    <script type="module" src="../js/services/complaints.js"></script>
+    <script type="module">
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import { auth } from "../js/config.js";
+      import {
+        assignComplaint,
+        resolveComplaint,
+        deleteComplaint,
+      } from "../js/services/complaints.js";
+      import {
+        doc,
+        getDoc,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js";
+      import { db } from "../js/config.js";
+
+      let userRole = null;
+      let ticketId = null;
+      let supportEmails = [];
+      let tenantId = null;
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+        } else {
+          const profile = await window.getUserProfile();
+          userRole = profile.role;
+          tenantId = profile.tenantId;
+          if (
+            userRole !== "agent" &&
+            userRole !== "support" &&
+            userRole !== "customer"
+          ) {
+            window.location.href = profile.role + "-dashboard.html";
+          }
+          // point the back link where it makes sense
+          const backLink = document.querySelector("nav a:first-child");
+          if (userRole === "customer") {
+            backLink.href = "your-complaints.html";
+            backLink.textContent = "Back to Complaints";
+          } else {
+            backLink.href = "view-tickets.html";
+            backLink.textContent = "Back to Tickets";
+          }
+          // grab the ticket id from the url
+          const urlParams = new URLSearchParams(window.location.search);
+          ticketId = urlParams.get("id");
+          if (ticketId) {
+            if (userRole === "agent") {
+              supportEmails = await window.getUserEmailsByRole(
+                "support",
+                tenantId
+              );
+              console.log("Support emails:", supportEmails);
+            }
+            loadTicketDetail();
+          } else {
+            window.location.href = "view-tickets.html";
+          }
+        }
+      });
+
+      document
+        .getElementById("logout-link")
+        .addEventListener("click", async (e) => {
+          e.preventDefault();
+          await signOut(auth);
+          window.location.href = "../index.html";
+        });
+
+      async function loadTicketDetail() {
+        console.log("Loading ticket:", ticketId);
+        if (!ticketId) {
+          document.getElementById("ticket-detail").innerHTML =
+            "<p>No ticket ID provided.</p>";
+          return;
+        }
+        try {
+          const docRef = doc(db, "complaints", ticketId);
+          const docSnap = await getDoc(docRef);
+          if (docSnap.exists()) {
+            const data = docSnap.data();
+            const detail = document.getElementById("ticket-detail");
+            // customers get a shorter view
+            if (userRole === "customer") {
+              detail.innerHTML = `
+                <h2>${data.title}</h2>
+                <p><strong>Reference Number:</strong> ${
+                  data.refNumber || "N/A"
+                }</p>
+                <p><strong>Submitted:</strong> ${
+                  data.timestamp
+                    ? data.timestamp.toDate().toLocaleString()
+                    : "N/A"
+                }</p>
+                <p><strong>Status:</strong> ${data.status}</p>
+                ${
+                  data.feedback
+                    ? `<p><strong>Feedback:</strong> ${data.feedback}</p>`
+                    : ""
+                }
+              `;
+            } else {
+              detail.innerHTML = `
+                <h2>${data.title}</h2>
+                <p><strong>Reference Number:</strong> ${
+                  data.refNumber || "N/A"
+                }</p>
+                <p><strong>Description:</strong> ${data.description}</p>
+                <p><strong>Customer:</strong> ${
+                  data.customerEmail || data.userId
+                }</p>
+                <p><strong>Customer Name:</strong> ${
+                  data.customerName || "N/A"
+                }</p>
+                <p><strong>Customer Phone:</strong> ${
+                  data.customerPhone || "N/A"
+                }</p>
+                <p><strong>Status:</strong> ${data.status}</p>
+                <p><strong>Submitted:</strong> ${
+                  data.timestamp
+                    ? data.timestamp.toDate().toLocaleString()
+                    : "N/A"
+                }</p>
+                ${
+                  data.assignedTo
+                    ? `<p><strong>Assigned To:</strong> ${data.assignedTo}</p>`
+                    : ""
+                }
+                ${
+                  data.resolvedBy
+                    ? `<p><strong>Resolved By:</strong> ${data.resolvedBy}</p>`
+                    : ""
+                }
+                ${
+                  data.resolvedAt
+                    ? `<p><strong>Resolved At:</strong> ${data.resolvedAt
+                        .toDate()
+                        .toLocaleString()}</p>`
+                    : ""
+                }
+                ${
+                  data.feedback
+                    ? `<p><strong>Feedback:</strong> ${data.feedback}</p>`
+                    : ""
+                }
+              `;
+            }
+
+            const actions = document.getElementById("actions");
+            // only show actions this role can actually use
+            actions.innerHTML = "";
+
+            if (userRole === "agent" && data.status === "open") {
+              const select = document.createElement("select");
+              select.id = "assign-select";
+              supportEmails.forEach((email) => {
+                const option = document.createElement("option");
+                option.value = email;
+                option.text = email;
+                select.appendChild(option);
+              });
+              actions.appendChild(select);
+              const btn = document.createElement("button");
+              btn.textContent = "Assign";
+              btn.className = "assign-btn";
+              btn.onclick = () => assign();
+              actions.appendChild(btn);
+            }
+
+            if (userRole === "agent") {
+              const deleteBtn = document.createElement("button");
+              deleteBtn.textContent = "Delete Ticket";
+              deleteBtn.className = "delete-btn";
+              deleteBtn.onclick = () => deleteTicket();
+              actions.appendChild(deleteBtn);
+            }
+
+            if (
+              userRole === "support" &&
+              data.status === "assigned" &&
+              data.assignedTo === auth.currentUser.email
+            ) {
+              const btn = document.createElement("button");
+              btn.textContent = "Resolve";
+              btn.className = "resolve-btn";
+              btn.onclick = () => resolve();
+              actions.appendChild(btn);
+            }
+
+            // let the customer leave feedback after its resolved
+            if (
+              userRole === "customer" &&
+              data.status === "resolved" &&
+              !data.feedback &&
+              data.customerEmail === auth.currentUser.email
+            ) {
+              const feedbackDiv = document.createElement("div");
+              feedbackDiv.innerHTML = `
+                <h3>Leave Feedback</h3>
+                <textarea id='feedback-input' rows='3' style='width:100%;'></textarea>
+                <button id='submit-feedback' class='submit-btn'>Submit Feedback</button>
+              `;
+              actions.appendChild(feedbackDiv);
+              document.getElementById("submit-feedback").onclick = async () => {
+                const feedback =
+                  document.getElementById("feedback-input").value;
+                try {
+                  await window.addFeedback(ticketId, feedback);
+                  alert("Feedback submitted!");
+                  loadTicketDetail();
+                } catch (error) {
+                  alert("Error submitting feedback: " + error.message);
+                }
+              };
+            }
+          } else {
+            document.getElementById("ticket-detail").innerHTML =
+              "<p>Ticket not found.</p>";
+          }
+        } catch (error) {
+          console.error("Error loading ticket detail:", error);
+          alert("Error loading ticket: " + error.message);
+        }
+      }
+
+      async function assign() {
+        const select = document.getElementById("assign-select");
+        const supportEmail = select.value;
+        try {
+          await assignComplaint(
+            ticketId,
+            supportEmail,
+            auth.currentUser.email,
+            tenantId
+          );
+          alert("Assigned successfully!");
+          loadTicketDetail();
+        } catch (error) {
+          alert("Error assigning: " + error.message);
+        }
+      }
+
+      async function resolve() {
+        try {
+          await resolveComplaint(ticketId, auth.currentUser.email, tenantId);
+          alert("Resolved successfully!");
+          loadTicketDetail();
+        } catch (error) {
+          alert("Error resolving: " + error.message);
+        }
+      }
+
+      async function deleteTicket() {
+        if (confirm("Are you sure you want to delete this ticket?")) {
+          try {
+            await deleteComplaint(ticketId, auth.currentUser.email, tenantId);
+            alert("Ticket deleted successfully!");
+            window.location.href = "view-tickets.html";
+          } catch (error) {
+            alert("Error deleting ticket: " + error.message);
+          }
+        }
+      }
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>

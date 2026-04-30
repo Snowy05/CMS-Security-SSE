@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - Complaint Management System</title>
+    <link rel="stylesheet" href="../css/main.css" />
+  </head>
+  <body>
+    <header>
+      <h1>Dashboard</h1>
+    </header>
+    <main>
+      <div id="customer-section" style="display: none">
+        <h2>Submit Complaint</h2>
+        <form id="complaint-form">
+          <label for="title">Title:</label>
+          <input type="text" id="title" required />
+          <label for="description">Description:</label>
+          <textarea id="description" required></textarea>
+          <button type="submit">Submit</button>
+        </form>
+        <h2>Your Complaints</h2>
+        <div id="complaints-list"></div>
+      </div>
+
+      <div id="agent-section" style="display: none">
+        <h2>Create Complaint (on behalf of customer)</h2>
+        <form id="agent-complaint-form">
+          <label for="customer-email">Customer Email:</label>
+          <input type="email" id="customer-email" required />
+          <label for="title">Title:</label>
+          <input type="text" id="title-agent" required />
+          <label for="description">Description:</label>
+          <textarea id="description-agent" required></textarea>
+          <button type="submit">Create Complaint</button>
+        </form>
+        <h2>All Complaints</h2>
+        <div id="all-complaints-list"></div>
+      </div>
+
+      <div id="support-section" style="display: none">
+        <h2>Your Assigned Complaints</h2>
+        <div id="assigned-complaints-list"></div>
+      </div>
+
+      <button id="logout">Logout</button>
+    </main>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js"
+    ></script>
+    <script
+      type="module"
+      src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore.js"
+    ></script>
+    <script type="module" src="../js/config.js"></script>
+    <script type="module" src="../js/services/auth.js"></script>
+    <script type="module" src="../js/services/complaints.js"></script>
+    <script type="module" src="../js/app.js"></script>
+    <script type="module">
+      import {
+        onAuthStateChanged,
+        signOut,
+      } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+      import { auth } from "../js/config.js";
+      import {
+        submitComplaint,
+        getComplaints,
+        getAllComplaints,
+        assignComplaint,
+        resolveComplaint,
+        addFeedback,
+        getAssignedComplaints,
+      } from "../js/services/complaints.js";
+      import { getUserRole } from "../js/services/auth.js";
+
+      let userRole = null;
+      const supportEmails = ["support@example.com"]; // temp list for the poc
+
+      onAuthStateChanged(auth, async (user) => {
+        if (!user) {
+          window.location.href = "login.html";
+        } else {
+          userRole = await getUserRole(user.uid);
+          showRoleSection(userRole);
+          loadComplaints(user.email);
+        }
+      });
+
+      function showRoleSection(role) {
+        // show only the bit that matches the role
+        document.getElementById("customer-section").style.display =
+          role === "customer" ? "block" : "none";
+        document.getElementById("agent-section").style.display =
+          role === "agent" ? "block" : "none";
+        document.getElementById("support-section").style.display =
+          role === "support" ? "block" : "none";
+      }
+
+      document.getElementById("logout").addEventListener("click", async () => {
+        await signOut(auth);
+        window.location.href = "../index.html";
+      });
+
+      // customer form
+      document
+        .getElementById("complaint-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const title = document.getElementById("title").value;
+          const description = document.getElementById("description").value;
+          const user = auth.currentUser;
+          if (user) {
+            try {
+              await submitComplaint(user.email, title, description);
+              alert("Complaint submitted successfully!");
+              document.getElementById("complaint-form").reset();
+              loadComplaints(user.email);
+            } catch (error) {
+              alert("Error submitting complaint: " + error.message);
+            }
+          }
+        });
+
+      // agent form
+      document
+        .getElementById("agent-complaint-form")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+          const customerEmail = document.getElementById("customer-email").value;
+          const title = document.getElementById("title-agent").value;
+          const description =
+            document.getElementById("description-agent").value;
+          try {
+            await submitComplaint(customerEmail, title, description);
+            alert("Complaint created successfully!");
+            document.getElementById("agent-complaint-form").reset();
+            loadAllComplaints();
+          } catch (error) {
+            alert("Error creating complaint: " + error.message);
+          }
+        });
+
+      async function loadComplaints(email) {
+        if (userRole === "customer") {
+          try {
+            const querySnapshot = await getComplaints(email);
+            const list = document.getElementById("complaints-list");
+            list.innerHTML = "";
+            querySnapshot.forEach((doc) => {
+              const data = doc.data();
+              const div = document.createElement("div");
+              div.innerHTML = `<h3>${data.title}</h3><p>${
+                data.description
+              }</p><p>Status: ${data.status}</p><p>Submitted: ${
+                data.timestamp
+                  ? data.timestamp.toDate().toLocaleString()
+                  : "N/A"
+              }</p>`;
+              if (data.status === "resolved") {
+                div.innerHTML += `<label>Feedback:</label><textarea id="feedback-${doc.id}"></textarea><button onclick="submitFeedback('${doc.id}')">Submit Feedback</button>`;
+              }
+              list.appendChild(div);
+            });
+          } catch (error) {
+            console.error("Error loading complaints:", error);
+          }
+        } else if (userRole === "agent") {
+          loadAllComplaints();
+        } else if (userRole === "support") {
+          loadAssignedComplaints(email);
+        }
+      }
+
+      async function loadAllComplaints() {
+        try {
+          const querySnapshot = await getAllComplaints();
+          const list = document.getElementById("all-complaints-list");
+          list.innerHTML = "";
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            const div = document.createElement("div");
+            div.innerHTML = `<h3>${data.title}</h3><p>${data.description}</p><p>Customer: ${data.customerEmail}</p><p>Status: ${data.status}</p>`;
+            if (data.status === "open") {
+              const select = document.createElement("select");
+              select.id = `assign-${doc.id}`;
+              supportEmails.forEach((email) => {
+                const option = document.createElement("option");
+                option.value = email;
+                option.text = email;
+                select.appendChild(option);
+              });
+              div.appendChild(select);
+              const btn = document.createElement("button");
+              btn.textContent = "Assign";
+              btn.onclick = () => assignToSupport(doc.id);
+              div.appendChild(btn);
+            }
+            list.appendChild(div);
+          });
+        } catch (error) {
+          console.error("Error loading all complaints:", error);
+        }
+      }
+
+      async function loadAssignedComplaints(email) {
+        try {
+          const querySnapshot = await getAssignedComplaints(email);
+          const list = document.getElementById("assigned-complaints-list");
+          list.innerHTML = "";
+          querySnapshot.forEach((doc) => {
+            const data = doc.data();
+            const div = document.createElement("div");
+            div.innerHTML = `<h3>${data.title}</h3><p>${data.description}</p><p>Customer: ${data.customerEmail}</p><p>Status: ${data.status}</p>`;
+            if (data.status === "assigned") {
+              const btn = document.createElement("button");
+              btn.textContent = "Resolve";
+              btn.onclick = () => resolve(doc.id, email);
+              div.appendChild(btn);
+            }
+            list.appendChild(div);
+          });
+        } catch (error) {
+          console.error("Error loading assigned complaints:", error);
+        }
+      }
+
+      async function assignToSupport(complaintId) {
+        const select = document.getElementById(`assign-${complaintId}`);
+        const supportEmail = select.value;
+        try {
+          await assignComplaint(complaintId, supportEmail);
+          alert("Assigned successfully!");
+          loadAllComplaints();
+        } catch (error) {
+          alert("Error assigning: " + error.message);
+        }
+      }
+
+      async function resolve(complaintId, resolverEmail) {
+        try {
+          await resolveComplaint(complaintId, resolverEmail);
+          alert("Resolved successfully!");
+          loadAssignedComplaints(resolverEmail);
+        } catch (error) {
+          alert("Error resolving: " + error.message);
+        }
+      }
+
+      window.submitFeedback = async (complaintId) => {
+        const feedback = document.getElementById(
+          `feedback-${complaintId}`
+        ).value;
+        try {
+          await addFeedback(complaintId, feedback);
+          alert("Feedback submitted!");
+          loadComplaints(auth.currentUser.email);
+        } catch (error) {
+          alert("Error submitting feedback: " + error.message);
+        }
+      };
+    </script>
+    <footer>
+      <p>&copy; 2026 Complaint Management System. All rights reserved.</p>
+      <a href="#">About Us</a>
+      <a href="#">FAQ</a>
+      <a href="#">Contact</a>
+    </footer>
+  </body>
+</html>
