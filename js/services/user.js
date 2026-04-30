@@ -32,7 +32,34 @@ async function getUserEmailsByRole(role, tenantId) {
 // export the helpers
 export { getUsersByRole, getUserEmailsByRole };
 
-// still dropping these on window for now
-// security note, globals can get messy real fast
-window.getUsersByRole = getUsersByRole;
-window.getUserEmailsByRole = getUserEmailsByRole;
+
+// Expose functions globally in development only, under a read-only namespace
+//
+// Weakness ID: W3
+// Fix ID: F3 -Expose user management functions globally in development only, under a read-only namespace
+// STRIDE THREAT: Information Disclosure, Tampering
+// OWASP CATEGORY: A07 -Identification and Authentication Failures
+// CWE WEAKNESS: CWE-285 Improper Authorization, CWE-200 - Information Exposure Through Environmental Variables
+// CIA Triad protected: Confidentiality, Integrity
+// ASVS REF: V2 - Authentication, V4 - Access Control
+// D3FEND REF: D3-AA -Authentication and Authorization, D3-DLV
+//
+//Fix start here
+if (
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
+) {
+  if (!window.cmsUser) {
+    Object.defineProperty(window, 'cmsUser', {
+      value: Object.freeze({
+        getUsersByRole,
+        getUserEmailsByRole
+      }),
+      writable: false,
+      configurable: false,
+      enumerable: true
+    });
+  }
+}
+      // End of fix
+
