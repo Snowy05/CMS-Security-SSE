@@ -1,5 +1,34 @@
 // complaint service bits
 
+//
+// Weakness ID: W5 - Lack of access control on complaint retrieval
+// Fix ID: F5 - Implement access control checks in getComplaintById function
+// STRIDE THREAT:  em Information Disclosure, Tampering
+// OWASP CATEGORY: A01 - Broken Access Control
+// CWE WEAKNESS: CWE-285 - Improper Authorization, CWE-639 
+// CIA Triad protected: Confidentiality, Integrity
+// ASVS REF: V4 - Access Control
+// D3FEND REF: D3-AM - Access Management
+//
+//Fix start here
+
+import { getAuth } from "https://www.gstatic.com/firebasejs/9.22.0/firebase-auth.js";
+export async function getComplaintByIdSecure(complaintId) {
+  const auth = getAuth();
+  const user = auth.currentUser;
+  if (!user) throw new Error("Not authenticated");
+  const docRef = doc(db, "complaints", complaintId);
+  const docSnap = await getDoc(docRef);
+  if (!docSnap.exists()) return null;
+  const data = docSnap.data();
+  if (data.customerEmail !== user.email) {
+    throw new Error("Unauthorized access to complaint");
+  }
+  return data;
+}
+//fix end here
+
+
 import {
   collection,
   addDoc,
